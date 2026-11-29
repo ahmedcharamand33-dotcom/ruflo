@@ -23,7 +23,31 @@
       "favicon": "./assets/favicon.png"
     },
     "plugins": [
-      "expo-secure-store"
-    ]
+      "expo-secure-store",
+      "expo-background-task",
+      [
+        "expo-widgets",
+        {
+          "widgets": [
+            {
+              "name": "GlucoseWidget",
+              "displayName": "Glucose",
+              "description": "Your latest Dexcom G7 reading and trend.",
+              "ios": {
+                "supportedFamilies": [
+                  "systemSmall",
+                  "systemMedium",
+                  "accessoryCircular",
+                  "accessoryRectangular",
+                  "accessoryInline"
+                ],
+                "initialLayout": "src/widgets/GlucoseWidget.tsx"
+              }
+            }
+          ]
+        }
+      ]
+    ],
+    "scheme": "glucosetracker"
   }
 }

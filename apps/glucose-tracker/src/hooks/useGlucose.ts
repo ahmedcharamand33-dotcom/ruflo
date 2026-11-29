@@ -2,7 +2,8 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState } from 'react-native';
 import { DexcomShareClient, DexcomShareError } from '../dexcom/shareClient';
 import { loadReadings, saveReadings } from '../storage/readingsStore';
-import { mergeReadings, minutesToFetch } from '../storage/mergeReadings';
+import { syncSurfaces } from '../surfaces/sync';
+import { refreshReadings } from '../sync/refreshReadings';
 import type { Credentials, Reading } from '../types';
 
 const AUTH_ERRORS = new Set([
@@ -20,13 +21,15 @@ export interface GlucoseState {
   authFailed: boolean;
   now: number;
   lastSync: number | null;
+  /** Problem updating the Live Activity, if any. */
+  surfaceError: string | null;
   refresh: () => Promise<void>;
 }
 
 /**
  * Loads saved history, then polls Dexcom Share while the app is open,
  * timed to land just after each new 5-minute sensor reading.
- * Polling stops in the background — iOS doesn't allow reliable background polling.
+ * In the background, the separate background task (see backgroundRefresh.ts) takes over.
  */
 export function useGlucose(credentials: Credentials): GlucoseState {
   const [readings, setReadings] = useState<Reading[]>([]);
@@ -35,6 +38,7 @@ export function useGlucose(credentials: Credentials): GlucoseState {
   const [authFailed, setAuthFailed] = useState(false);
   const [now, setNow] = useState(Date.now());
   const [lastSync, setLastSync] = useState<number | null>(null);
+  const [surfaceError, setSurfaceError] = useState<string | null>(null);
 
   const clientRef = useRef<DexcomShareClient | null>(null);
   const readingsRef = useRef<Reading[]>([]);
@@ -63,15 +67,13 @@ export function useGlucose(credentials: Credentials): GlucoseState {
     let failed = false;
     try {
       clientRef.current ??= new DexcomShareClient(credentials);
-      const latest = readingsRef.current[readingsRef.current.length - 1];
-      const minutes = minutesToFetch(latest, Date.now());
-      const fresh = await clientRef.current.getReadings(minutes, Math.ceil(minutes / 5) + 1);
-      const merged = mergeReadings(readingsRef.current, fresh, Date.now());
+      const merged = await refreshReadings(clientRef.current, readingsRef.current);
       readingsRef.current = merged;
       setReadings(merged);
       setError(null);
       setLastSync(Date.now());
       await saveReadings(merged);
+      setSurfaceError(await syncSurfaces(merged));
     } catch (err) {
       failed = true;
       setError(err instanceof Error ? err.message : 'Something went wrong.');
@@ -110,5 +112,5 @@ export function useGlucose(credentials: Credentials): GlucoseState {
     };
   }, [credentials]);
 
-  return { readings, loading, error, authFailed, now, lastSync, refresh };
+  return { readings, loading, error, authFailed, now, lastSync, surfaceError, refresh };
 }

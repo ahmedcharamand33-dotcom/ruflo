@@ -3,8 +3,9 @@ import type { Credentials } from '../types';
 
 const KEY = 'dexcom.share.credentials';
 // Stored in the iOS Keychain, never synced to iCloud or restored to another device.
+// "After first unlock" lets the background refresh read it while the phone is locked.
 const OPTIONS: SecureStore.SecureStoreOptions = {
-  keychainAccessible: SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY,
+  keychainAccessible: SecureStore.AFTER_FIRST_UNLOCK_THIS_DEVICE_ONLY,
 };
 
 export async function loadCredentials(): Promise<Credentials | null> {

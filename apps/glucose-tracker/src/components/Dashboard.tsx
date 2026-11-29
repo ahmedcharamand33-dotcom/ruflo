@@ -9,11 +9,12 @@ import { Card } from './Card';
 import { CurrentReading } from './CurrentReading';
 import { GlucoseChart } from './GlucoseChart';
 import { InsightsList } from './InsightsList';
+import { LockScreenCard } from './LockScreenCard';
 import { PERIODS, PeriodPicker, type PeriodKey } from './PeriodPicker';
 import { StatsCard } from './StatsCard';
 
 export function Dashboard({ glucose, onSignOut }: { glucose: GlucoseState; onSignOut: () => void }) {
-  const { readings, now, loading, error, refresh } = glucose;
+  const { readings, now, loading, error, refresh, surfaceError } = glucose;
   const [period, setPeriod] = useState<PeriodKey>('14d');
   const days = PERIODS.find((p) => p.key === period)?.days ?? 14;
   const label = PERIODS.find((p) => p.key === period)?.label ?? '';
@@ -59,8 +60,10 @@ export function Dashboard({ glucose, onSignOut }: { glucose: GlucoseState; onSig
 
       <InsightsList insights={insights} />
 
+      <LockScreenCard readings={readings} surfaceError={surfaceError} />
+
       <Text style={styles.disclaimer}>
-        Not a medical device. Keep your Dexcom G7 alerts on. This app can’t alarm while it’s closed, and readings can be delayed.
+        Not a medical device. Keep your Dexcom G7 alerts on. This app, its widgets, and its Live Activity can’t alarm and may lag behind.
         Talk to your care team before changing insulin settings.
       </Text>
       <Pressable onPress={confirmSignOut} accessibilityRole="button">
